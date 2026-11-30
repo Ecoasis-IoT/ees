@@ -25,6 +25,7 @@ if (!function_exists('ees_db_key')) {
                 'u889201362_home_leisure' => 'home_leisure',
                 'u889201362_case_noyal'   => 'case_noyal',
                 'u889201362_joli_bois'    => 'joli_bois',
+                'u889201362_sainte_marie' => 'sainte_marie',
                 // Config file basenames (as stored in tbl_site.db_name)
                 'factory'          => 'factory',
                 'gob_config'       => 'gob',
@@ -49,6 +50,8 @@ if (!function_exists('ees_db_key')) {
                 'case_noyal.php'   => 'case_noyal',
                 'joli_bois'        => 'joli_bois',
                 'joli_bois.php'    => 'joli_bois',
+                'sainte_marie'     => 'sainte_marie',
+                'sainte_marie.php' => 'sainte_marie',
             ];
         }
 
