@@ -18,6 +18,7 @@ if (!$site_details) { header('Location: ' . ees_url_path('dashboard.php')); exit
 
 $site_name  = $site_details['site_name'];
 $site_db    = $site_details['db_name'];
+$show_fap_fault = preg_match('/^sainte_marie(\.php)?$/', (string)$site_db) === 1;
 $csrf_token = generateCSRFToken();
 ?>
 
@@ -269,10 +270,12 @@ $csrf_token = generateCSRFToken();
                                         <button class="mb-1 rounded-circle b p-3 bg-gray-500 border-0" id="main_fap_alarm"></button>
                                         <p class="text-dark">General Alarm</p>
                                     </div>
+                                    <?php if ($show_fap_fault): ?>
                                     <div class="fap-lamp">
                                         <button class="mb-1 rounded-circle b p-3 bg-gray-500 border-0" id="main_fap_fault"></button>
                                         <p class="text-dark">Fault</p>
                                     </div>
+                                    <?php endif; ?>
                                 </div>
                                 <p class="text-muted mb-0 text-sm mt-2 text-center" id="fap_na_label">N/A</p>
                             </div>
@@ -439,18 +442,20 @@ function updateFapStatus() {
             var alarmBtn  = document.getElementById('main_fap_alarm');
             var faultBtn  = document.getElementById('main_fap_fault');
             var naLabel   = document.getElementById('fap_na_label');
-            if (!normalBtn || !alarmBtn || !faultBtn) return;
+            if (!normalBtn || !alarmBtn) return;
 
             var hasData = !!data.has_data;
             var alarm   = hasData && !!data.alarm_active;
-            var fault   = hasData && !!data.fault_active;
+            var fault   = !!(faultBtn && hasData && data.fault_active);
 
             normalBtn.classList.toggle('bg-on', hasData && !alarm && !fault);
             normalBtn.classList.toggle('bg-gray-500', !hasData || alarm || fault);
             alarmBtn.classList.toggle('bg-alarm', alarm);
             alarmBtn.classList.toggle('bg-gray-500', !alarm);
-            faultBtn.classList.toggle('bg-fault', fault);
-            faultBtn.classList.toggle('bg-gray-500', !fault);
+            if (faultBtn) {
+                faultBtn.classList.toggle('bg-fault', fault);
+                faultBtn.classList.toggle('bg-gray-500', !fault);
+            }
             if (naLabel) naLabel.style.display = hasData ? 'none' : '';
         }
     });

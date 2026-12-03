@@ -26,8 +26,14 @@ try {
     // UC300, or separate units). Take the latest reading PER dev_eui and raise the
     // alarm if any of them is active, so a newer "normal" reading from one device can
     // never mask a real alarm reported by another.
-    $faultCol = $pdo->query("SHOW COLUMNS FROM tbl_main_FAP LIKE 'fault'");
-    $faultSql = ($faultCol && $faultCol->fetch()) ? 't.fault' : '0 AS fault';
+    $reportFault = preg_match('/sainte_marie/', $site_db) === 1;
+    $faultSql = '0 AS fault';
+    if ($reportFault) {
+        $faultCol = $pdo->query("SHOW COLUMNS FROM tbl_main_FAP LIKE 'fault'");
+        if ($faultCol && $faultCol->fetch()) {
+            $faultSql = 't.fault';
+        }
+    }
     $stmt = $pdo->query(
         "SELECT t.status, $faultSql
            FROM tbl_main_FAP t
