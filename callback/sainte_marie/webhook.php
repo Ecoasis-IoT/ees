@@ -5,7 +5,8 @@
  * Everything for this site arrives here (no ChirpStack main-meter path):
  *   janitza_power   (W)   -> plant_active_power   meter_id 100   (stored as kW)
  *   janitza_energy  (Wh)  -> tbl_main_meter + tbl_hourly_prod    (stored as kWh)
- *   fire_alarm      0/1   -> tbl_main_FAP
+ *   fire_alarm_fire  0/1  -> tbl_main_FAP.status   (legacy key: fire_alarm)
+ *   fire_alarm_fault 0/1  -> tbl_main_FAP.fault
  *   lv_meter_1..6_*       -> tbl_sub_meters meter_id 1..6        (already kW / kWh)
  *   lv_meter_main_*       -> tbl_sub_meters meter_id 8 MAIN LV   (already kW / kWh)
  *   irradiance (W/m2), ambient_temp / panel_temp (tenths of °C) -> plant_irradiance
@@ -17,7 +18,7 @@
  *   Active Power          <- latest plant_active_power today
  *   Today/Month/Year prod <- SUM(tbl_hourly_prod) WHERE meter_id >= 100
  *   KPI / hourly charts   <- plant_active_power + tbl_hourly_prod + plant_irradiance
- *   Fire Alarm Panel      <- latest tbl_main_FAP.status
+ *   Fire Alarm Panel      <- latest tbl_main_FAP status (fire) and fault
  */
 
 $json = file_get_contents('php://input');
@@ -236,29 +237,69 @@ function sm_celsius(?float $raw): float
     return $raw;
 }
 
-/** Record Bivocom fire_alarm (0 = normal, 1 = alarm). */
-function sm_record_fap(PDO $pdo, $raw, string $stamp): void
+/** 1 when the gateway bit is on. "-" and blanks are off. */
+function sm_flag($raw): int
 {
     if (is_string($raw)) {
-        $status = in_array(strtolower(trim($raw)), ['on', '1', 'true', 'alarm'], true) ? 1 : 0;
-    } else {
-        $status = ((int)$raw !== 0) ? 1 : 0;
+        $raw = trim($raw);
+        if ($raw === '' || $raw === '-') {
+            return 0;
+        }
+        return in_array(strtolower($raw), ['on', '1', 'true', 'alarm', 'fault'], true) ? 1 : 0;
     }
+    return ((int)$raw !== 0) ? 1 : 0;
+}
+
+function sm_fap_has_fault(PDO $pdo): bool
+{
+    static $has = null;
+    if ($has !== null) {
+        return $has;
+    }
+    try {
+        $col = $pdo->query("SHOW COLUMNS FROM `tbl_main_FAP` LIKE 'fault'");
+        if (!$col || !$col->fetch()) {
+            $pdo->exec("ALTER TABLE `tbl_main_FAP` ADD COLUMN `fault` tinyint(4) NOT NULL DEFAULT 0 AFTER `status`");
+        }
+        $has = true;
+    } catch (Throwable $e) {
+        error_log('sainte_marie fap fault column: ' . $e->getMessage());
+        $has = false;
+    }
+    return $has;
+}
+
+/** Record fire (status) and fault. A change of either bit inserts a new row. */
+function sm_record_fap(PDO $pdo, $fireRaw, $faultRaw, string $stamp): void
+{
+    $status = sm_flag($fireRaw);
+    $fault  = sm_flag($faultRaw);
+    $hasFault = sm_fap_has_fault($pdo);
 
     $devEui = 'bivocom';
+    $cols = $hasFault ? '`id`, `status`, `fault`, `date`' : '`id`, `status`, `date`';
     $last = $pdo->prepare(
-        'SELECT `id`, `status`, `date` FROM `tbl_main_FAP` WHERE `dev_eui` = ? ORDER BY `id` DESC LIMIT 1'
+        "SELECT $cols FROM `tbl_main_FAP` WHERE `dev_eui` = ? ORDER BY `id` DESC LIMIT 1"
     );
     $last->execute([$devEui]);
     $prev = $last->fetch();
 
-    $insertRow = static function () use ($pdo, $stamp, $devEui, $status) {
+    $insertRow = static function () use ($pdo, $stamp, $devEui, $status, $fault, $hasFault) {
+        if ($hasFault) {
+            $pdo->prepare(
+                'INSERT INTO `tbl_main_FAP` (`date`, `dev_eui`, `status`, `fault`) VALUES (?, ?, ?, ?)'
+            )->execute([$stamp, $devEui, $status, $fault]);
+            return;
+        }
         $pdo->prepare(
             'INSERT INTO `tbl_main_FAP` (`date`, `dev_eui`, `status`) VALUES (?, ?, ?)'
         )->execute([$stamp, $devEui, $status]);
     };
 
-    if (!$prev || (int)$prev['status'] !== $status) {
+    $changed = !$prev
+        || (int)$prev['status'] !== $status
+        || ($hasFault && (int)($prev['fault'] ?? 0) !== $fault);
+    if ($changed) {
         $insertRow();
         return;
     }
@@ -291,9 +332,10 @@ if ($mmEnergy !== null && $mmEnergy > 0) {
     sm_main_hourly_prod($pdo, $timereal);
 }
 
-// ── Fire alarm ──────────────────────────────────────────────────────────────
-if (array_key_exists('fire_alarm', $p)) {
-    sm_record_fap($pdo, $p['fire_alarm'], $timereal);
+// ── Fire alarm: fire_alarm_fire + fire_alarm_fault. Legacy key is fire_alarm.
+if (array_key_exists('fire_alarm_fire', $p) || array_key_exists('fire_alarm', $p) || array_key_exists('fire_alarm_fault', $p)) {
+    $fireRaw = array_key_exists('fire_alarm_fire', $p) ? $p['fire_alarm_fire'] : ($p['fire_alarm'] ?? 0);
+    sm_record_fap($pdo, $fireRaw, $p['fire_alarm_fault'] ?? 0, $timereal);
 }
 
 // ── LV meters 1..6, already in kW / kWh. Meter 7 kept for the old key names.
