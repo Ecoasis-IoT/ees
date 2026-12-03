@@ -50,8 +50,11 @@ CREATE TABLE IF NOT EXISTS `tbl_main_FAP` (
   `date` datetime NOT NULL,
   `dev_eui` varchar(20) NOT NULL,
   `status` tinyint(4) NOT NULL,
+  `fault` tinyint(4) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `tbl_main_FAP` ADD COLUMN IF NOT EXISTS `fault` tinyint(4) NOT NULL DEFAULT 0 AFTER `status`;
 
 CREATE TABLE IF NOT EXISTS `tbl_main_meter` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

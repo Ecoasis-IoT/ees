@@ -78,6 +78,26 @@ $csrf_token = generateCSRFToken();
     background-color: #CA5952 !important;
 }
 
+.bg-fault {
+    background-color: #e6a817 !important;
+}
+
+.fap-lamps {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.fap-lamp {
+    flex: 1;
+    text-align: center;
+}
+
+.fap-lamp p {
+    font-size: 12px;
+    margin: 6px 0 0;
+}
+
 .bg-gray-500 {
     background-color: #adb5bd !important;
 }
@@ -240,19 +260,21 @@ $csrf_token = generateCSRFToken();
                                 <h2>Fire Alarm Panel</h2>
                             </div>
                             <div class="body">
-                                <div class="row text-center">
-                                    <div class="col-6">
+                                <div class="fap-lamps">
+                                    <div class="fap-lamp">
                                         <button class="mb-1 rounded-circle b p-3 border-0 bg-gray-500" id="main_fap_normal"></button>
-                                        <p class="text-dark mb-0 text-sm">Normal</p>
+                                        <p class="text-dark">Normal</p>
                                     </div>
-                                    <div class="col-6">
+                                    <div class="fap-lamp">
                                         <button class="mb-1 rounded-circle b p-3 bg-gray-500 border-0" id="main_fap_alarm"></button>
-                                        <p class="text-dark mb-0 text-sm">General Alarm</p>
+                                        <p class="text-dark">General Alarm</p>
                                     </div>
-                                    <div class="col-12">
-                                        <p class="text-muted mb-0 text-sm mt-2" id="fap_na_label">N/A</p>
+                                    <div class="fap-lamp">
+                                        <button class="mb-1 rounded-circle b p-3 bg-gray-500 border-0" id="main_fap_fault"></button>
+                                        <p class="text-dark">Fault</p>
                                     </div>
                                 </div>
+                                <p class="text-muted mb-0 text-sm mt-2 text-center" id="fap_na_label">N/A</p>
                             </div>
                         </div>
                     </div>
@@ -415,16 +437,20 @@ function updateFapStatus() {
 
             var normalBtn = document.getElementById('main_fap_normal');
             var alarmBtn  = document.getElementById('main_fap_alarm');
+            var faultBtn  = document.getElementById('main_fap_fault');
             var naLabel   = document.getElementById('fap_na_label');
-            if (!normalBtn || !alarmBtn) return;
+            if (!normalBtn || !alarmBtn || !faultBtn) return;
 
             var hasData = !!data.has_data;
             var alarm   = hasData && !!data.alarm_active;
+            var fault   = hasData && !!data.fault_active;
 
-            normalBtn.classList.toggle('bg-on', hasData && !alarm);
-            normalBtn.classList.toggle('bg-gray-500', !hasData || alarm);
+            normalBtn.classList.toggle('bg-on', hasData && !alarm && !fault);
+            normalBtn.classList.toggle('bg-gray-500', !hasData || alarm || fault);
             alarmBtn.classList.toggle('bg-alarm', alarm);
             alarmBtn.classList.toggle('bg-gray-500', !alarm);
+            faultBtn.classList.toggle('bg-fault', fault);
+            faultBtn.classList.toggle('bg-gray-500', !fault);
             if (naLabel) naLabel.style.display = hasData ? 'none' : '';
         }
     });

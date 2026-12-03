@@ -87,7 +87,8 @@ EES/
 │   ├── phoenix/                # Phoenix Mall callbacks
 │   ├── moka_city/              # Moka City callbacks (+ Fire Alarm Panel)
 │   ├── case_noyal/             # Case Noyal callbacks
-│   └── joli_bois/              # Joli Bois callbacks (same as Case Noyal)
+│   ├── joli_bois/              # Joli Bois callbacks (Bivocom)
+│   └── sainte_marie/           # Sainte Marie callbacks (same as Joli Bois)
 │
 └── cron/                       # Scheduled CLI scripts
     ├── gateway_status.php      # Polls gateway connectivity
@@ -113,6 +114,7 @@ EES/
 | `home_leisure` | Home & Leisure | `u889201362_home_leisure` |
 | `case_noyal` | Case Noyal | `u889201362_case_noyal` |
 | `joli_bois` | Joli Bois | `u889201362_joli_bois` |
+| `sainte_marie` | Sainte Marie | `u889201362_sainte_marie` |
 
 ---
 
@@ -299,6 +301,7 @@ POST /EES/callback/phoenix/
 POST /EES/callback/moka_city/
 POST /EES/callback/case_noyal/
 POST /EES/callback/joli_bois/
+POST /EES/callback/sainte_marie/
 ```
 
 Each callback:

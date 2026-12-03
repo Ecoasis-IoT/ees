@@ -236,7 +236,8 @@ $GLOBALS['_ees_db_map'] = [
     'moka_city'   => 'MOKA_CITY',
     'home_leisure'=> 'HOME_LEISURE',
     'case_noyal'  => 'CASE_NOYAL',
-    'joli_bois'   => 'JOLI_BOIS',
+    'joli_bois'     => 'JOLI_BOIS',
+    'sainte_marie'  => 'SAINTE_MARIE',
 ];
 
 /**
@@ -244,7 +245,7 @@ $GLOBALS['_ees_db_map'] = [
  * Connections are cached per-request (singleton per key).
  *
  * @param  string $key  One of: admin, factory, gob, pod, rtm, bovalon, phoenix,
- *                              p_catering, helvetia, moka_city, home_leisure, case_noyal, joli_bois
+ *                              p_catering, helvetia, moka_city, home_leisure, case_noyal, joli_bois, sainte_marie
  * @return PDO
  */
 function getDB(string $key = 'admin'): PDO {

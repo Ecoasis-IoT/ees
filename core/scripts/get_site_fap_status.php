@@ -26,8 +26,10 @@ try {
     // UC300, or separate units). Take the latest reading PER dev_eui and raise the
     // alarm if any of them is active, so a newer "normal" reading from one device can
     // never mask a real alarm reported by another.
+    $faultCol = $pdo->query("SHOW COLUMNS FROM tbl_main_FAP LIKE 'fault'");
+    $faultSql = ($faultCol && $faultCol->fetch()) ? 't.fault' : '0 AS fault';
     $stmt = $pdo->query(
-        "SELECT t.status
+        "SELECT t.status, $faultSql
            FROM tbl_main_FAP t
            JOIN (SELECT dev_eui, MAX(id) AS max_id FROM tbl_main_FAP GROUP BY dev_eui) m
              ON m.dev_eui = t.dev_eui AND m.max_id = t.id"
@@ -35,8 +37,10 @@ try {
     $rows = $stmt->fetchAll();
 
     $panel_status = 0;
+    $fault_status = 0;
     foreach ($rows as $r) {
-        if ((int)$r['status'] === 1) { $panel_status = 1; break; }
+        if ((int)$r['status'] === 1) { $panel_status = 1; }
+        if ((int)($r['fault'] ?? 0) === 1) { $fault_status = 1; }
     }
 
     $has_data = count($rows) > 0;
@@ -45,6 +49,7 @@ try {
     echo json_encode([
         'status'       => 'OK',
         'alarm_active' => $has_data && $panel_status === 1,
+        'fault_active' => $has_data && $fault_status === 1,
         'panel_status' => $has_data ? $panel_status : null,
         'has_data'     => $has_data,
     ]);
@@ -54,6 +59,7 @@ try {
     echo json_encode([
         'status'       => 'OK',
         'alarm_active' => false,
+        'fault_active' => false,
         'panel_status' => null,
         'has_data'     => false,
         'missing'      => true,
