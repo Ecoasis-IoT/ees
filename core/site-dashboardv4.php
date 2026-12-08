@@ -256,6 +256,46 @@ $csrf_token = generateCSRFToken();
                     </div>
 
                     <div class="col-lg-3">
+                        <?php if ($show_fap_fault): ?>
+                        <div class="d-flex flex-column gap-3 h-100">
+                            <div class="card">
+                                <div class="header">
+                                    <h2>General Alarm</h2>
+                                </div>
+                                <div class="body">
+                                    <div class="fap-lamps">
+                                        <div class="fap-lamp">
+                                            <button class="mb-1 rounded-circle b p-3 border-0 bg-gray-500" id="main_fap_normal"></button>
+                                            <p class="text-dark">Normal</p>
+                                        </div>
+                                        <div class="fap-lamp">
+                                            <button class="mb-1 rounded-circle b p-3 bg-gray-500 border-0" id="main_fap_alarm"></button>
+                                            <p class="text-dark">General Alarm</p>
+                                        </div>
+                                    </div>
+                                    <p class="text-muted mb-0 text-sm mt-2 text-center" id="fap_na_label">N/A</p>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="header">
+                                    <h2>Fire Alarm</h2>
+                                </div>
+                                <div class="body">
+                                    <div class="fap-lamps">
+                                        <div class="fap-lamp">
+                                            <button class="mb-1 rounded-circle b p-3 border-0 bg-gray-500" id="main_fap_fire_normal"></button>
+                                            <p class="text-dark">Normal</p>
+                                        </div>
+                                        <div class="fap-lamp">
+                                            <button class="mb-1 rounded-circle b p-3 bg-gray-500 border-0" id="main_fap_fire"></button>
+                                            <p class="text-dark">Fire Alarm</p>
+                                        </div>
+                                    </div>
+                                    <p class="text-muted mb-0 text-sm mt-2 text-center" id="fap_fire_na_label">N/A</p>
+                                </div>
+                            </div>
+                        </div>
+                        <?php else: ?>
                         <div class="card h-100">
                             <div class="header">
                                 <h2>Fire Alarm Panel</h2>
@@ -270,16 +310,11 @@ $csrf_token = generateCSRFToken();
                                         <button class="mb-1 rounded-circle b p-3 bg-gray-500 border-0" id="main_fap_alarm"></button>
                                         <p class="text-dark">General Alarm</p>
                                     </div>
-                                    <?php if ($show_fap_fault): ?>
-                                    <div class="fap-lamp">
-                                        <button class="mb-1 rounded-circle b p-3 bg-gray-500 border-0" id="main_fap_fault"></button>
-                                        <p class="text-dark">Fault</p>
-                                    </div>
-                                    <?php endif; ?>
                                 </div>
                                 <p class="text-muted mb-0 text-sm mt-2 text-center" id="fap_na_label">N/A</p>
                             </div>
                         </div>
+                        <?php endif; ?>
                     </div>
                 </div>
                 
@@ -440,23 +475,30 @@ function updateFapStatus() {
 
             var normalBtn = document.getElementById('main_fap_normal');
             var alarmBtn  = document.getElementById('main_fap_alarm');
-            var faultBtn  = document.getElementById('main_fap_fault');
+            var fireNormalBtn = document.getElementById('main_fap_fire_normal');
+            var fireBtn  = document.getElementById('main_fap_fire');
             var naLabel   = document.getElementById('fap_na_label');
+            var fireNaLabel = document.getElementById('fap_fire_na_label');
             if (!normalBtn || !alarmBtn) return;
 
             var hasData = !!data.has_data;
             var alarm   = hasData && !!data.alarm_active;
-            var fault   = !!(faultBtn && hasData && data.fault_active);
+            var fault   = hasData && !!data.fault_active;
+            var general = fireBtn ? fault : alarm;
+            var fire    = fireBtn ? alarm : false;
 
-            normalBtn.classList.toggle('bg-on', hasData && !alarm && !fault);
-            normalBtn.classList.toggle('bg-gray-500', !hasData || alarm || fault);
-            alarmBtn.classList.toggle('bg-alarm', alarm);
-            alarmBtn.classList.toggle('bg-gray-500', !alarm);
-            if (faultBtn) {
-                faultBtn.classList.toggle('bg-fault', fault);
-                faultBtn.classList.toggle('bg-gray-500', !fault);
+            function setLamp(btn, onClass, on) {
+                if (!btn) return;
+                btn.classList.toggle(onClass, on);
+                btn.classList.toggle('bg-gray-500', !on);
             }
+
+            setLamp(normalBtn, 'bg-on', hasData && !general);
+            setLamp(alarmBtn, 'bg-alarm', general);
+            setLamp(fireNormalBtn, 'bg-on', hasData && !fire);
+            setLamp(fireBtn, 'bg-alarm', fire);
             if (naLabel) naLabel.style.display = hasData ? 'none' : '';
+            if (fireNaLabel) fireNaLabel.style.display = hasData ? 'none' : '';
         }
     });
 }

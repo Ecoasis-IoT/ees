@@ -18,7 +18,8 @@
  *   Active Power          <- latest plant_active_power today
  *   Today/Month/Year prod <- SUM(tbl_hourly_prod) WHERE meter_id >= 100
  *   KPI / hourly charts   <- plant_active_power + tbl_hourly_prod + plant_irradiance
- *   Fire Alarm Panel      <- latest tbl_main_FAP status (fire) and fault
+ *   General Alarm box     <- tbl_main_FAP.fault  (fire_alarm_fault)
+ *   Fire Alarm box        <- tbl_main_FAP.status (fire_alarm_fire)
  */
 
 $json = file_get_contents('php://input');
