@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../config.php';
 require_once __DIR__ . '/../common/auth.php';
 require_once __DIR__ . '/../common/csrf.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../common/invite.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
@@ -77,7 +78,9 @@ try {
         '<p>' . htmlspecialchars($invited_by, ENT_QUOTES, 'UTF-8') . ' wants to add you as a new user.</p>' .
         '<p>If you received this message by mistake, please ignore this email.</p>' .
         '<p>If you are the intended recipient, please register here: ' .
-        '<a href="' . htmlspecialchars(ees_public_url('register.php'), ENT_QUOTES, 'UTF-8') . '">Click Here to Register</a></p>';
+        '<a href="' . htmlspecialchars(ees_public_url('register.php') . '?invite=' . urlencode(ees_invite_token($new_user_email)), ENT_QUOTES, 'UTF-8') . '">Click Here to Register</a></p>' .
+        '<p>You only need to register once. After that, sign in at ' .
+        '<a href="' . htmlspecialchars(ees_public_url('login.php'), ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars(ees_public_url('login.php'), ENT_QUOTES, 'UTF-8') . '</a></p>';
 
     if ($mail->send()) {
         ob_end_clean();

@@ -38,7 +38,7 @@
             },
             success: function (data) {
                 if (data.statusCode === 'auth') {
-                    window.location.replace('login');
+                    window.location.replace('login?registered=1');
                 } else if (data.statusCode === 'duplicate') {
                     EES.btnReset(btn);
                     EES.alert('Username or email already exists. Please choose a different one.', 'warning');

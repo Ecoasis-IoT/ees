@@ -18,6 +18,18 @@ if (isset($_SESSION['id']) && (time() - ($_SESSION['last_activity'] ?? 0)) < $se
     exit;
 }
 
+// Invite link already used? Send the person to login instead of registering again.
+require_once __DIR__ . '/common/invite.php';
+$invited_email = isset($_GET['invite']) ? ees_invite_email_from_token((string)$_GET['invite']) : null;
+if ($invited_email !== null) {
+    $stmt = getDB('admin')->prepare('SELECT 1 FROM tbl_user WHERE email = ? LIMIT 1');
+    $stmt->execute([$invited_email]);
+    if ($stmt->fetchColumn()) {
+        header('Location: ' . ees_url_path('login.php') . '?already_registered=1');
+        exit;
+    }
+}
+
 require_once __DIR__ . '/common/csrf.php';
 $csrf_token = generateCSRFToken();
 ?>
@@ -79,7 +91,8 @@ $csrf_token = generateCSRFToken();
                 <div class="form-group">
                     <label class="form-label" for="email">Email Address</label>
                     <input type="email" class="form-control" id="email"
-                           placeholder="Enter your email" autocomplete="email">
+                           placeholder="Enter your email" autocomplete="email"
+                           value="<?= htmlspecialchars($invited_email ?? '', ENT_QUOTES, 'UTF-8') ?>">
                 </div>
                 <div style="display:flex;gap:12px;">
                     <div class="form-group" style="flex:1;">

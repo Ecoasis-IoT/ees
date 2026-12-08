@@ -98,6 +98,16 @@ $csrf_token = generateCSRFToken();
                 <p id="login-subtitle">Sign in to your account to continue</p>
             </div>
 
+            <?php if (isset($_GET['already_registered'])): ?>
+            <div class="alert alert-info" role="alert">
+                You are already registered. Please sign in below &mdash; there is no need to use the invitation link again.
+            </div>
+            <?php elseif (isset($_GET['registered'])): ?>
+            <div class="alert alert-success" role="alert">
+                Your account has been created. We've emailed you a login link &mdash; please sign in below.
+            </div>
+            <?php endif; ?>
+
             <div id="login-step-credentials">
             <form onsubmit="return false;">
                 <div class="form-group">

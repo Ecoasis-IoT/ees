@@ -92,6 +92,10 @@ try {
 
     logSecurityEvent('user_registered', ['username' => $username, 'email' => $email], 'INFO');
 
+    // Confirmation email with login link; a mail failure must not fail the registration
+    require_once __DIR__ . '/../common/invite.php';
+    ees_send_registered_email($email, $fname, $username);
+
     ob_end_clean();
     echo json_encode(['statusCode' => 'auth']);
 } catch (PDOException $e) {
