@@ -180,7 +180,6 @@ function ees_chirpstack_fetch_gateway(string $api_url, string $gateway_eui, stri
     $result   = curl_exec($ch);
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlErr  = curl_error($ch);
-    curl_close($ch);
 
     if ($curlErr !== '') {
         return ['ok' => false, 'error' => 'cURL error: ' . $curlErr];

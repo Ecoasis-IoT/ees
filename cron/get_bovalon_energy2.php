@@ -23,7 +23,6 @@ if ($time >= $start && $time <= $end) {
     ]);
     curl_setopt($ch, CURLOPT_POSTFIELDS, "{\n  \"queueItem\": {\n    \"confirmed\": true,\n    \"data\": \"ZAMMgwAEv0Q=\",\n   \"fPort\": 123\n  }\n}");
     curl_exec($ch);
-    curl_close($ch);
 
     $logFile = fopen(__DIR__ . '/BV_pvdb2_UC300_Energy_Downlink.txt', 'a');
     if ($logFile) {

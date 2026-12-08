@@ -240,8 +240,13 @@ $GLOBALS['_ees_db_map'] = [
     'sainte_marie'  => 'SAINTE_MARIE',
 ];
 
+// PDO::MYSQL_ATTR_* is deprecated in PHP 8.5; use Pdo\Mysql::ATTR_* where available (8.4+)
+if (!defined('PDO_MYSQL_INIT_COMMAND')) {
+    define('PDO_MYSQL_INIT_COMMAND', PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND);
+}
+
 /**
- * Get a PDO connection for the given database key.
+ *Get a PDO connection for the given database key.
  * Connections are cached per-request (singleton per key).
  *
  * @param  string $key  One of: admin, factory, gob, pod, rtm, bovalon, phoenix,
@@ -275,7 +280,7 @@ function getDB(string $key = 'admin'): PDO {
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4",
+            PDO_MYSQL_INIT_COMMAND => "SET NAMES utf8mb4",
             PDO::ATTR_PERSISTENT         => false,
             PDO::ATTR_TIMEOUT            => 5,
         ];
@@ -317,7 +322,7 @@ function tryGetDB(string $key): ?PDO {
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4",
+            PDO_MYSQL_INIT_COMMAND => "SET NAMES utf8mb4",
             PDO::ATTR_PERSISTENT         => false,
             PDO::ATTR_TIMEOUT            => 5,
         ];

@@ -25,7 +25,6 @@ if ($time >= $start && $time <= $end) {
     curl_setopt($ch, CURLOPT_POSTFIELDS, "{\n  \"queueItem\": {\n    \"confirmed\": true,\n    \"data\": \"AQMASAACRB0=\",\n   \"fPort\": 123\n  }\n}");
 
     $response = curl_exec($ch);
-    curl_close($ch);
 
     $res = json_decode($response, true);
     print_r($res);
