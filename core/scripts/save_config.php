@@ -72,6 +72,9 @@ try {
     if (isset($_POST['HTTPS_ENABLED']))                  $updates['HTTPS_ENABLED']                  = boolStr($_POST['HTTPS_ENABLED']);
     if (isset($_POST['CSP_ENABLED']))                    $updates['CSP_ENABLED']                    = boolStr($_POST['CSP_ENABLED']);
     if (isset($_POST['HSTS_ENABLED']))                   $updates['HSTS_ENABLED']                   = boolStr($_POST['HSTS_ENABLED']);
+    if (isset($_POST['IP_STRICT_MODE']))                 $updates['IP_STRICT_MODE']                 = boolStr($_POST['IP_STRICT_MODE']);
+    if (isset($_POST['TRUSTED_PROXIES']))                $updates['TRUSTED_PROXIES']                = trim($_POST['TRUSTED_PROXIES']);
+    if (isset($_POST['CRON_CLI_ONLY']))                  $updates['CRON_CLI_ONLY']                  = boolStr($_POST['CRON_CLI_ONLY']);
 
     // ── Two-Factor Authentication ──────────────────────────────────────────
     if (isset($_POST['TWO_FACTOR_ENABLED']))             $updates['TWO_FACTOR_ENABLED']             = boolStr($_POST['TWO_FACTOR_ENABLED']);
@@ -146,6 +149,8 @@ try {
 
     // ── Registration & Validation ──────────────────────────────────────────
     if (isset($_POST['REGISTRATION_LINK_ENABLED']))  $updates['REGISTRATION_LINK_ENABLED']  = boolStr($_POST['REGISTRATION_LINK_ENABLED']);
+    if (isset($_POST['REGISTRATION_INVITE_ONLY']))   $updates['REGISTRATION_INVITE_ONLY']   = boolStr($_POST['REGISTRATION_INVITE_ONLY']);
+    if (isset($_POST['REGISTRATION_STRONG_PASSWORD'])) $updates['REGISTRATION_STRONG_PASSWORD'] = boolStr($_POST['REGISTRATION_STRONG_PASSWORD']);
     if (isset($_POST['REGISTRATION_LINK_SECRET']) && $_POST['REGISTRATION_LINK_SECRET'] !== '')
                                                      $updates['REGISTRATION_LINK_SECRET']   = trim($_POST['REGISTRATION_LINK_SECRET']);
     if (isset($_POST['REGISTRATION_LINK_EXPIRY']))   $updates['REGISTRATION_LINK_EXPIRY']   = max(3600, min(604800, intval($_POST['REGISTRATION_LINK_EXPIRY'])));

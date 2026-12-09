@@ -41,10 +41,10 @@ if (!validateCSRFToken($csrf_token)) {
     exit;
 }
 
-// Invitation only: the email always comes from the signed invite token, never from the form
+// A valid invite token fixes the email. With REGISTRATION_INVITE_ONLY the token is required.
 require_once __DIR__ . '/../common/invite.php';
 $invited_email = ees_invite_email_from_token((string)($_POST['invite'] ?? ''));
-if ($invited_email === null) {
+if ($invited_email === null && REGISTRATION_INVITE_ONLY) {
     logSecurityEvent('register_invalid_invite', ['ip' => $_SERVER['REMOTE_ADDR'] ?? ''], 'WARNING');
     ob_end_clean();
     http_response_code(403);
@@ -55,7 +55,7 @@ if ($invited_email === null) {
 $username = sanitizeString($_POST['username'] ?? '');
 $fname    = sanitizeString($_POST['fname']    ?? '');
 $lname    = sanitizeString($_POST['lname']    ?? '');
-$email    = $invited_email;
+$email    = $invited_email ?? sanitizeEmail($_POST['email'] ?? '');
 $pass     = $_POST['password'] ?? '';
 
 // Validate inputs
@@ -72,7 +72,7 @@ if ($email_check !== true) {
     exit;
 }
 
-$pass_check = validatePasswordStrength($pass);
+$pass_check = REGISTRATION_STRONG_PASSWORD ? validatePasswordStrength($pass) : true;
 if ($pass_check !== true) {
     ob_end_clean();
     echo json_encode(['statusCode' => 'Err', 'message' => $pass_check]);

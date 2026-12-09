@@ -1,2 +1,0 @@
-# Cron scripts are run from the command line only; never serve this folder over HTTP
-Require all denied
