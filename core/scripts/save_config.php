@@ -154,6 +154,13 @@ try {
     if (isset($_POST['MAX_NAME_LENGTH']))             $updates['MAX_NAME_LENGTH']             = max(10, min(100,  intval($_POST['MAX_NAME_LENGTH'])));
     if (isset($_POST['MIN_NAME_LENGTH']))             $updates['MIN_NAME_LENGTH']             = max(1,  min(10,   intval($_POST['MIN_NAME_LENGTH'])));
 
+    // Values must stay on one line: strip CR/LF and other control characters so an
+    // input can't smuggle extra KEY=value lines into .env. No escaping: loadEnv() only
+    // strips the outer quotes, so inner quotes and backslashes are read back as-is.
+    foreach ($updates as $key => $value) {
+        $updates[$key] = preg_replace('/[\x00-\x1F\x7F]/', '', (string)$value);
+    }
+
     // ── Rewrite .env lines ──────────────────────────────────────────────────
     $written_keys  = [];
     $updated_lines = [];
@@ -167,7 +174,7 @@ try {
         $replaced = false;
         foreach ($updates as $key => $value) {
             if (preg_match('/^' . preg_quote($key, '/') . '\s*=/', $trimmed)) {
-                $updated_lines[] = $key . '="' . str_replace('"', '\\"', $value) . '"';
+                $updated_lines[] = $key . '="' . $value . '"';
                 $written_keys[]  = $key;
                 $replaced        = true;
                 break;
@@ -179,7 +186,7 @@ try {
     // Append any keys not already in the file
     foreach ($updates as $key => $value) {
         if (!in_array($key, $written_keys, true)) {
-            $updated_lines[] = $key . '="' . str_replace('"', '\\"', $value) . '"';
+            $updated_lines[] = $key . '="' . $value . '"';
         }
     }
 
@@ -206,7 +213,7 @@ try {
 } catch (Exception $e) {
     error_log("save_config error: " . $e->getMessage());
     ob_clean();
-    echo json_encode(['statusCode' => 'error', 'message' => 'Error saving configuration: ' . $e->getMessage()],
+    echo json_encode(['statusCode' => 'error', 'message' => 'Error saving configuration. See the server error log for details.'],
         JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 }
 ?>

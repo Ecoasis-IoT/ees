@@ -198,6 +198,33 @@ define('WEBHOOK_REQUIRE_SIGNATURE', filter_var($_ENV['WEBHOOK_REQUIRE_SIGNATURE'
 define('WEBHOOK_RATE_LIMIT_MAX',    intval($_ENV['WEBHOOK_RATE_LIMIT_MAX']                           ?? 100));
 define('WEBHOOK_RATE_LIMIT_WINDOW', intval($_ENV['WEBHOOK_RATE_LIMIT_WINDOW']                        ?? 60));
 
+// Comma-separated IPs of reverse proxies / load balancers in front of the app (empty = none).
+define('TRUSTED_PROXIES', $_ENV['TRUSTED_PROXIES'] ?? '');
+
+/**
+ * Real client IP. Forwarding headers (X-Forwarded-For, CF-Connecting-IP, ...) are
+ * client-controlled, so they are only honoured when the request itself comes from
+ * a proxy listed in TRUSTED_PROXIES; otherwise REMOTE_ADDR is used.
+ */
+function ees_client_ip(): string {
+    $remote  = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    $trusted = array_filter(array_map('trim', explode(',', TRUSTED_PROXIES)));
+    if (!$trusted || !in_array($remote, $trusted, true)) {
+        return $remote;
+    }
+    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP']) && filter_var($_SERVER['HTTP_CF_CONNECTING_IP'], FILTER_VALIDATE_IP)) {
+        return $_SERVER['HTTP_CF_CONNECTING_IP'];
+    }
+    // Walk X-Forwarded-For from the right, skipping our own proxies
+    $chain = array_reverse(array_map('trim', explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')));
+    foreach ($chain as $ip) {
+        if (filter_var($ip, FILTER_VALIDATE_IP) && !in_array($ip, $trusted, true)) {
+            return $ip;
+        }
+    }
+    return $remote;
+}
+
 // 2FA
 define('TWO_FACTOR_ENABLED',              filter_var($_ENV['TWO_FACTOR_ENABLED']              ?? 'false', FILTER_VALIDATE_BOOLEAN));
 define('TWO_FACTOR_ISSUER',               $_ENV['TWO_FACTOR_ISSUER']                          ?? 'EES System');

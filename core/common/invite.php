@@ -11,8 +11,11 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
 
 function ees_invite_key(): string {
-    if (!empty($_ENV['INVITE_SECRET'])) {
-        return hash('sha256', $_ENV['INVITE_SECRET'], true);
+    $secret = defined('REGISTRATION_LINK_SECRET') && REGISTRATION_LINK_SECRET !== ''
+        ? REGISTRATION_LINK_SECRET
+        : ($_ENV['INVITE_SECRET'] ?? '');
+    if ($secret !== '') {
+        return hash('sha256', $secret, true);
     }
     $name = $_ENV['ADMIN_DB_NAME'] ?? (defined('ADMIN_DB_NAME') ? ADMIN_DB_NAME : 'ees');
     $pass = $_ENV['ADMIN_DB_PASSWORD'] ?? (defined('ADMIN_DB_PASSWORD') ? ADMIN_DB_PASSWORD : 'ees');
@@ -27,15 +30,19 @@ function ees_b64url_decode(string $data) {
     return base64_decode(strtr($data, '-_', '+/'), true);
 }
 
-/** Build a tamper-proof token that carries the invited email. */
+/** Build a tamper-proof, expiring token that carries the invited email. */
 function ees_invite_token(string $email): string {
-    $payload = ees_b64url_encode(strtolower(trim($email)));
+    $ttl     = defined('REGISTRATION_LINK_EXPIRY') ? (int)REGISTRATION_LINK_EXPIRY : 86400;
+    $payload = ees_b64url_encode(strtolower(trim($email)) . '|' . (time() + $ttl));
     $sig     = ees_b64url_encode(hash_hmac('sha256', $payload, ees_invite_key(), true));
     return $payload . '.' . $sig;
 }
 
-/** Return the invited email for a valid token, or null. */
-function ees_invite_email_from_token(string $token): ?string {
+/**
+ * Decode a token. Returns ['email' => ..., 'expired' => bool] when the signature
+ * is valid, or null when the token is malformed or tampered with.
+ */
+function ees_invite_parse(string $token): ?array {
     $parts = explode('.', $token);
     if (count($parts) !== 2) {
         return null;
@@ -45,8 +52,21 @@ function ees_invite_email_from_token(string $token): ?string {
     if (!hash_equals($expected, $sig)) {
         return null;
     }
-    $email = ees_b64url_decode($payload);
-    return ($email !== false && filter_var($email, FILTER_VALIDATE_EMAIL)) ? $email : null;
+    $decoded = ees_b64url_decode($payload);
+    if ($decoded === false || strpos($decoded, '|') === false) {
+        return null;
+    }
+    [$email, $exp] = explode('|', $decoded, 2);
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !ctype_digit($exp)) {
+        return null;
+    }
+    return ['email' => $email, 'expired' => time() > (int)$exp];
+}
+
+/** Return the invited email for a valid, unexpired token, or null. */
+function ees_invite_email_from_token(string $token): ?string {
+    $invite = ees_invite_parse($token);
+    return ($invite && !$invite['expired']) ? $invite['email'] : null;
 }
 
 function ees_new_mailer(): PHPMailer {

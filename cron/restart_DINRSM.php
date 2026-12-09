@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit; } // cron: CLI only
 
 //Restart DINRSM Controllers every day at 01:00
 

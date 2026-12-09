@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit; } // cron: CLI only
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../core/common/chirpstack_gateway.php';

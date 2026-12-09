@@ -142,15 +142,7 @@ function checkRateLimit(string $ip_address): bool {
 
 if (!function_exists('getClientIP')) {
     function getClientIP(): string {
-        foreach (['HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR'] as $key) {
-            if (!empty($_SERVER[$key])) {
-                foreach (explode(',', $_SERVER[$key]) as $ip) {
-                    $ip = trim($ip);
-                    if (filter_var($ip, FILTER_VALIDATE_IP)) return $ip;
-                }
-            }
-        }
-        return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        return ees_client_ip();
     }
 }
 

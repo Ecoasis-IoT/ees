@@ -34,6 +34,7 @@
                 lname:      lname,
                 email:      email,
                 password:   password,
+                invite:     (document.getElementById('invite') || {}).value || '',
                 csrf_token: getCSRFToken()
             },
             success: function (data) {

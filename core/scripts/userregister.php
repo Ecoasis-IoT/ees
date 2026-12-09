@@ -41,10 +41,21 @@ if (!validateCSRFToken($csrf_token)) {
     exit;
 }
 
+// Invitation only: the email always comes from the signed invite token, never from the form
+require_once __DIR__ . '/../common/invite.php';
+$invited_email = ees_invite_email_from_token((string)($_POST['invite'] ?? ''));
+if ($invited_email === null) {
+    logSecurityEvent('register_invalid_invite', ['ip' => $_SERVER['REMOTE_ADDR'] ?? ''], 'WARNING');
+    ob_end_clean();
+    http_response_code(403);
+    echo json_encode(['statusCode' => 'Err', 'message' => 'Your invitation link is invalid or has expired. Please ask for a new one.']);
+    exit;
+}
+
 $username = sanitizeString($_POST['username'] ?? '');
 $fname    = sanitizeString($_POST['fname']    ?? '');
 $lname    = sanitizeString($_POST['lname']    ?? '');
-$email    = sanitizeEmail($_POST['email']     ?? '');
+$email    = $invited_email;
 $pass     = $_POST['password'] ?? '';
 
 // Validate inputs
@@ -58,6 +69,13 @@ $email_check = validateEmail($email);
 if ($email_check !== true) {
     ob_end_clean();
     echo json_encode(['statusCode' => 'Err', 'message' => $email_check]);
+    exit;
+}
+
+$pass_check = validatePasswordStrength($pass);
+if ($pass_check !== true) {
+    ob_end_clean();
+    echo json_encode(['statusCode' => 'Err', 'message' => $pass_check]);
     exit;
 }
 

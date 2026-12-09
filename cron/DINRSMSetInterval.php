@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit; } // cron: CLI only
 
 //Set the Interval to 1H as from 03:59
 
