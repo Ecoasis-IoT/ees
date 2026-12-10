@@ -229,3 +229,23 @@ function ees_pending_2fa_user_from_session(): ?array {
         'group_id'  => $_SESSION['2fa_group_id'] ?? 0,
     ];
 }
+
+/**
+ * Verify password (bcrypt via password_verify, or legacy unsalted MD5) and whether to rehash in DB.
+ * Shared by login and password change so both accept the same stored hashes.
+ *
+ * @return array{0: bool, 1: bool} [matches, needs_rehash]
+ */
+function ees_login_password_verify(string $plain, string $stored): array {
+    if ($plain === '' || $stored === '') {
+        return [false, false];
+    }
+    if (password_verify($plain, $stored)) {
+        return [true, password_needs_rehash($stored, PASSWORD_DEFAULT)];
+    }
+    $md5 = strtolower($stored);
+    if (strlen($md5) === 32 && ctype_xdigit($md5) && hash_equals($md5, md5($plain))) {
+        return [true, true];
+    }
+    return [false, false];
+}
