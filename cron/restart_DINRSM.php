@@ -23,7 +23,6 @@ function dinrsm_restart(string $device_eui, string $token): void {
     ]);
     curl_setopt($ch, CURLOPT_POSTFIELDS, "{\n  \"queueItem\": {\n    \"confirmed\": true,\n    \"data\": \"AQE=\",\n   \"fPort\": 1\n  }\n}");
     curl_exec($ch);
-    curl_close($ch);
 }
 
 // Jumbo Phoenix

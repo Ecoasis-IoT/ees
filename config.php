@@ -162,6 +162,10 @@ define('ADMIN_USERGROUP_ID',          intval($_ENV['ADMIN_USERGROUP_ID']        
 define('REGISTRATION_LINK_ENABLED', filter_var($_ENV['REGISTRATION_LINK_ENABLED'] ?? 'false', FILTER_VALIDATE_BOOLEAN));
 define('REGISTRATION_LINK_SECRET',  $_ENV['REGISTRATION_LINK_SECRET']              ?? '');
 define('REGISTRATION_LINK_EXPIRY',  intval($_ENV['REGISTRATION_LINK_EXPIRY']       ?? 86400));
+// Opt-in hardening (all off by default): require a valid invite link to register,
+// and apply the full password policy to self-registration.
+define('REGISTRATION_INVITE_ONLY',     filter_var($_ENV['REGISTRATION_INVITE_ONLY']     ?? 'false', FILTER_VALIDATE_BOOLEAN));
+define('REGISTRATION_STRONG_PASSWORD', filter_var($_ENV['REGISTRATION_STRONG_PASSWORD'] ?? 'false', FILTER_VALIDATE_BOOLEAN));
 
 // Upload
 define('MAX_UPLOAD_SIZE',        intval($_ENV['MAX_UPLOAD_SIZE']        ?? 5242880));
@@ -197,6 +201,57 @@ define('WEBHOOK_IP_WHITELIST',      $_ENV['WEBHOOK_IP_WHITELIST']               
 define('WEBHOOK_REQUIRE_SIGNATURE', filter_var($_ENV['WEBHOOK_REQUIRE_SIGNATURE'] ?? 'false', FILTER_VALIDATE_BOOLEAN));
 define('WEBHOOK_RATE_LIMIT_MAX',    intval($_ENV['WEBHOOK_RATE_LIMIT_MAX']                           ?? 100));
 define('WEBHOOK_RATE_LIMIT_WINDOW', intval($_ENV['WEBHOOK_RATE_LIMIT_WINDOW']                        ?? 60));
+
+// IP_STRICT_MODE (off by default): ignore client-supplied forwarding headers unless the
+// request comes from one of TRUSTED_PROXIES (comma-separated IPs of proxies / load balancers).
+define('IP_STRICT_MODE',  filter_var($_ENV['IP_STRICT_MODE'] ?? 'false', FILTER_VALIDATE_BOOLEAN));
+define('TRUSTED_PROXIES', $_ENV['TRUSTED_PROXIES'] ?? '');
+
+// CRON_CLI_ONLY (off by default): refuse to run cron/ scripts from a web request.
+define('CRON_CLI_ONLY', filter_var($_ENV['CRON_CLI_ONLY'] ?? 'false', FILTER_VALIDATE_BOOLEAN));
+if (CRON_CLI_ONLY && PHP_SAPI !== 'cli'
+    && strpos(str_replace('\\', '/', (string)realpath($_SERVER['SCRIPT_FILENAME'] ?? '')), str_replace('\\', '/', __DIR__) . '/cron/') === 0) {
+    http_response_code(403);
+    exit;
+}
+
+/**
+ * Client IP for rate limiting, lockout and logs.
+ * Default: first valid IP from the usual forwarding headers, then REMOTE_ADDR.
+ * IP_STRICT_MODE: those headers are client-controlled, so they are only honoured when
+ * the request itself comes from a proxy in TRUSTED_PROXIES; otherwise REMOTE_ADDR.
+ */
+function ees_client_ip(): string {
+    $remote = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    if (!IP_STRICT_MODE) {
+        foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CLIENT_IP',
+                  'HTTP_X_FORWARDED', 'HTTP_X_CLUSTER_CLIENT_IP', 'HTTP_FORWARDED_FOR', 'HTTP_FORWARDED'] as $key) {
+            if (!empty($_SERVER[$key])) {
+                $ip = trim(explode(',', $_SERVER[$key])[0]);
+                if (filter_var($ip, FILTER_VALIDATE_IP)) {
+                    return $ip;
+                }
+            }
+        }
+        return $remote;
+    }
+
+    $trusted = array_filter(array_map('trim', explode(',', TRUSTED_PROXIES)));
+    if (!$trusted || !in_array($remote, $trusted, true)) {
+        return $remote;
+    }
+    if (!empty($_SERVER['HTTP_CF_CONNECTING_IP']) && filter_var($_SERVER['HTTP_CF_CONNECTING_IP'], FILTER_VALIDATE_IP)) {
+        return $_SERVER['HTTP_CF_CONNECTING_IP'];
+    }
+    // Walk X-Forwarded-For from the right, skipping our own proxies
+    $chain = array_reverse(array_map('trim', explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')));
+    foreach ($chain as $ip) {
+        if (filter_var($ip, FILTER_VALIDATE_IP) && !in_array($ip, $trusted, true)) {
+            return $ip;
+        }
+    }
+    return $remote;
+}
 
 // 2FA
 define('TWO_FACTOR_ENABLED',              filter_var($_ENV['TWO_FACTOR_ENABLED']              ?? 'false', FILTER_VALIDATE_BOOLEAN));
@@ -240,8 +295,13 @@ $GLOBALS['_ees_db_map'] = [
     'sainte_marie'  => 'SAINTE_MARIE',
 ];
 
+// PDO::MYSQL_ATTR_* is deprecated in PHP 8.5; use Pdo\Mysql::ATTR_* where available (8.4+)
+if (!defined('PDO_MYSQL_INIT_COMMAND')) {
+    define('PDO_MYSQL_INIT_COMMAND', PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND);
+}
+
 /**
- * Get a PDO connection for the given database key.
+ *Get a PDO connection for the given database key.
  * Connections are cached per-request (singleton per key).
  *
  * @param  string $key  One of: admin, factory, gob, pod, rtm, bovalon, phoenix,
@@ -275,7 +335,7 @@ function getDB(string $key = 'admin'): PDO {
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4",
+            PDO_MYSQL_INIT_COMMAND => "SET NAMES utf8mb4",
             PDO::ATTR_PERSISTENT         => false,
             PDO::ATTR_TIMEOUT            => 5,
         ];
@@ -317,7 +377,7 @@ function tryGetDB(string $key): ?PDO {
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4",
+            PDO_MYSQL_INIT_COMMAND => "SET NAMES utf8mb4",
             PDO::ATTR_PERSISTENT         => false,
             PDO::ATTR_TIMEOUT            => 5,
         ];

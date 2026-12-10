@@ -18,6 +18,31 @@ if (isset($_SESSION['id']) && (time() - ($_SESSION['last_activity'] ?? 0)) < $se
     exit;
 }
 
+// Invite links carry a signed token. With REGISTRATION_INVITE_ONLY a valid, unexpired
+// token is required; otherwise it only pre-fills the email.
+require_once __DIR__ . '/common/invite.php';
+$invite_token  = (string)($_GET['invite'] ?? '');
+$invite        = $invite_token !== '' ? ees_invite_parse($invite_token) : null;
+$invited_email = null;
+$invite_error  = null;
+
+if ($invite !== null) {
+    // Invite link already used? Send the person to login instead of registering again.
+    $stmt = getDB('admin')->prepare('SELECT 1 FROM tbl_user WHERE email = ? LIMIT 1');
+    $stmt->execute([$invite['email']]);
+    if ($stmt->fetchColumn()) {
+        header('Location: ' . ees_url_path('login.php') . '?already_registered=1');
+        exit;
+    }
+    if (!$invite['expired']) {
+        $invited_email = $invite['email'];
+    } elseif (REGISTRATION_INVITE_ONLY) {
+        $invite_error = 'This invitation link has expired. Please ask your administrator to send you a new one.';
+    }
+} elseif (REGISTRATION_INVITE_ONLY) {
+    $invite_error = 'Registration is by invitation only. Please use the link from your invitation email.';
+}
+
 require_once __DIR__ . '/common/csrf.php';
 $csrf_token = generateCSRFToken();
 ?>
@@ -70,7 +95,14 @@ $csrf_token = generateCSRFToken();
                 <p>Fill in the details below to register</p>
             </div>
 
+            <?php if ($invite_error !== null): ?>
+            <div class="alert alert-warning" role="alert"><?= htmlspecialchars($invite_error, ENT_QUOTES, 'UTF-8') ?></div>
+            <div class="ees-auth-footer-link" style="margin-top:16px;">
+                Already have an account? <a href="login">Sign In</a>
+            </div>
+            <?php else: ?>
             <form onsubmit="return false;">
+                <input type="hidden" id="invite" value="<?= htmlspecialchars($invite_token, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="form-group">
                     <label class="form-label" for="uname">Username</label>
                     <input type="text" class="form-control" id="uname"
@@ -78,8 +110,9 @@ $csrf_token = generateCSRFToken();
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="email">Email Address</label>
-                    <input type="email" class="form-control" id="email"
-                           placeholder="Enter your email" autocomplete="email">
+                    <input type="email" class="form-control" id="email" <?= $invited_email !== null ? 'readonly' : '' ?>
+                           placeholder="Enter your email" autocomplete="email"
+                           value="<?= htmlspecialchars($invited_email ?? '', ENT_QUOTES, 'UTF-8') ?>">
                 </div>
                 <div style="display:flex;gap:12px;">
                     <div class="form-group" style="flex:1;">
@@ -108,6 +141,7 @@ $csrf_token = generateCSRFToken();
                     Already have an account? <a href="login">Sign In</a>
                 </div>
             </form>
+            <?php endif; ?>
 
         </div>
     </div>

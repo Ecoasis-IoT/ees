@@ -279,6 +279,25 @@ $csrf_token = generateCSRFToken();
                                                 </div>
                                             </div>
 
+                                            <div class="col-lg-12"><hr><h6>Extra Hardening <small class="text-muted">(off by default)</small></h6></div>
+                                            <div class="col-md-4 form-group">
+                                                <div class="fancy-checkbox">
+                                                    <label><input type="checkbox" name="IP_STRICT_MODE" value="1" <?= filter_var($_ENV['IP_STRICT_MODE'] ?? 'false', FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' ?>><span>Strict client IP detection</span></label>
+                                                </div>
+                                                <small class="text-muted">Ignore X-Forwarded-For etc. unless the request comes from a trusted proxy. Set Trusted Proxies first if behind Cloudflare or a load balancer.</small>
+                                            </div>
+                                            <div class="col-md-4 form-group">
+                                                <label>Trusted Proxies</label>
+                                                <input type="text" class="form-control" name="TRUSTED_PROXIES" value="<?= htmlspecialchars($_ENV['TRUSTED_PROXIES'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="10.0.0.5, 10.0.0.6">
+                                                <small class="text-muted">Comma-separated proxy IPs (empty = none)</small>
+                                            </div>
+                                            <div class="col-md-4 form-group">
+                                                <div class="fancy-checkbox">
+                                                    <label><input type="checkbox" name="CRON_CLI_ONLY" value="1" <?= filter_var($_ENV['CRON_CLI_ONLY'] ?? 'false', FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' ?>><span>Cron scripts: command line only</span></label>
+                                                </div>
+                                                <small class="text-muted">Block cron/ scripts from being run through a URL. Only enable if cron runs as <code>php /path/cron/...</code>.</small>
+                                            </div>
+
                                             <div class="col-lg-12 mt-2">
                                                 <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Save Security Settings</button>
                                             </div>
@@ -550,7 +569,7 @@ $csrf_token = generateCSRFToken();
                                             </div>
                                             <div class="col-md-4 form-group">
                                                 <div class="fancy-checkbox">
-                                                    <label><input type="checkbox" name="WEBHOOK_REQUIRE_SIGNATURE" value="1" <?= filter_var($_ENV['WEBHOOK_REQUIRE_SIGNATURE'] ?? 'false', FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' ?>><span>Require HMAC Signature</span></label>
+                                                    <label><input type="checkbox" name="WEBHOOK_REQUIRE_SIGNATURE" value="1" <?= filter_var($_ENV['WEBHOOK_REQUIRE_SIGNATURE'] ?? 'false', FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' ?>><span>Require webhook token / signature</span></label>
                                                 </div>
                                             </div>
                                             <div class="col-md-4 form-group">
@@ -577,6 +596,18 @@ $csrf_token = generateCSRFToken();
                                                 <div class="fancy-checkbox">
                                                     <label><input type="checkbox" name="REGISTRATION_LINK_ENABLED" value="1" <?= filter_var($_ENV['REGISTRATION_LINK_ENABLED'] ?? 'false', FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' ?>><span>Require Secure Registration Links</span></label>
                                                 </div>
+                                            </div>
+                                            <div class="col-md-4 form-group">
+                                                <div class="fancy-checkbox">
+                                                    <label><input type="checkbox" name="REGISTRATION_INVITE_ONLY" value="1" <?= filter_var($_ENV['REGISTRATION_INVITE_ONLY'] ?? 'false', FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' ?>><span>Invite-only registration</span></label>
+                                                </div>
+                                                <small class="text-muted">Only people with a valid, unexpired invite link can register.</small>
+                                            </div>
+                                            <div class="col-md-4 form-group">
+                                                <div class="fancy-checkbox">
+                                                    <label><input type="checkbox" name="REGISTRATION_STRONG_PASSWORD" value="1" <?= filter_var($_ENV['REGISTRATION_STRONG_PASSWORD'] ?? 'false', FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' ?>><span>Strong password on registration</span></label>
+                                                </div>
+                                                <small class="text-muted">Upper and lower case, a number, a symbol and the minimum length.</small>
                                             </div>
                                             <div class="col-md-4 form-group">
                                                 <label>Registration Link Secret <small class="text-muted">(blank = keep)</small></label>

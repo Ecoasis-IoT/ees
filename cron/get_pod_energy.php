@@ -29,7 +29,6 @@ if ($time >= $start && $time <= $end) {
         // \"fCntDown\": 16,\n 
     $response = curl_exec($ch);
     
-    curl_close($ch);
     
     $res = json_decode($response, true);
     

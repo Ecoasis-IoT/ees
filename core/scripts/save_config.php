@@ -72,6 +72,9 @@ try {
     if (isset($_POST['HTTPS_ENABLED']))                  $updates['HTTPS_ENABLED']                  = boolStr($_POST['HTTPS_ENABLED']);
     if (isset($_POST['CSP_ENABLED']))                    $updates['CSP_ENABLED']                    = boolStr($_POST['CSP_ENABLED']);
     if (isset($_POST['HSTS_ENABLED']))                   $updates['HSTS_ENABLED']                   = boolStr($_POST['HSTS_ENABLED']);
+    if (isset($_POST['IP_STRICT_MODE']))                 $updates['IP_STRICT_MODE']                 = boolStr($_POST['IP_STRICT_MODE']);
+    if (isset($_POST['TRUSTED_PROXIES']))                $updates['TRUSTED_PROXIES']                = trim($_POST['TRUSTED_PROXIES']);
+    if (isset($_POST['CRON_CLI_ONLY']))                  $updates['CRON_CLI_ONLY']                  = boolStr($_POST['CRON_CLI_ONLY']);
 
     // ── Two-Factor Authentication ──────────────────────────────────────────
     if (isset($_POST['TWO_FACTOR_ENABLED']))             $updates['TWO_FACTOR_ENABLED']             = boolStr($_POST['TWO_FACTOR_ENABLED']);
@@ -146,6 +149,8 @@ try {
 
     // ── Registration & Validation ──────────────────────────────────────────
     if (isset($_POST['REGISTRATION_LINK_ENABLED']))  $updates['REGISTRATION_LINK_ENABLED']  = boolStr($_POST['REGISTRATION_LINK_ENABLED']);
+    if (isset($_POST['REGISTRATION_INVITE_ONLY']))   $updates['REGISTRATION_INVITE_ONLY']   = boolStr($_POST['REGISTRATION_INVITE_ONLY']);
+    if (isset($_POST['REGISTRATION_STRONG_PASSWORD'])) $updates['REGISTRATION_STRONG_PASSWORD'] = boolStr($_POST['REGISTRATION_STRONG_PASSWORD']);
     if (isset($_POST['REGISTRATION_LINK_SECRET']) && $_POST['REGISTRATION_LINK_SECRET'] !== '')
                                                      $updates['REGISTRATION_LINK_SECRET']   = trim($_POST['REGISTRATION_LINK_SECRET']);
     if (isset($_POST['REGISTRATION_LINK_EXPIRY']))   $updates['REGISTRATION_LINK_EXPIRY']   = max(3600, min(604800, intval($_POST['REGISTRATION_LINK_EXPIRY'])));
@@ -153,6 +158,13 @@ try {
     if (isset($_POST['MAX_EMAIL_LENGTH']))            $updates['MAX_EMAIL_LENGTH']            = max(20, min(100,  intval($_POST['MAX_EMAIL_LENGTH'])));
     if (isset($_POST['MAX_NAME_LENGTH']))             $updates['MAX_NAME_LENGTH']             = max(10, min(100,  intval($_POST['MAX_NAME_LENGTH'])));
     if (isset($_POST['MIN_NAME_LENGTH']))             $updates['MIN_NAME_LENGTH']             = max(1,  min(10,   intval($_POST['MIN_NAME_LENGTH'])));
+
+    // Values must stay on one line: strip CR/LF and other control characters so an
+    // input can't smuggle extra KEY=value lines into .env. No escaping: loadEnv() only
+    // strips the outer quotes, so inner quotes and backslashes are read back as-is.
+    foreach ($updates as $key => $value) {
+        $updates[$key] = preg_replace('/[\x00-\x1F\x7F]/', '', (string)$value);
+    }
 
     // ── Rewrite .env lines ──────────────────────────────────────────────────
     $written_keys  = [];
@@ -167,7 +179,7 @@ try {
         $replaced = false;
         foreach ($updates as $key => $value) {
             if (preg_match('/^' . preg_quote($key, '/') . '\s*=/', $trimmed)) {
-                $updated_lines[] = $key . '="' . str_replace('"', '\\"', $value) . '"';
+                $updated_lines[] = $key . '="' . $value . '"';
                 $written_keys[]  = $key;
                 $replaced        = true;
                 break;
@@ -179,7 +191,7 @@ try {
     // Append any keys not already in the file
     foreach ($updates as $key => $value) {
         if (!in_array($key, $written_keys, true)) {
-            $updated_lines[] = $key . '="' . str_replace('"', '\\"', $value) . '"';
+            $updated_lines[] = $key . '="' . $value . '"';
         }
     }
 
@@ -206,7 +218,7 @@ try {
 } catch (Exception $e) {
     error_log("save_config error: " . $e->getMessage());
     ob_clean();
-    echo json_encode(['statusCode' => 'error', 'message' => 'Error saving configuration: ' . $e->getMessage()],
+    echo json_encode(['statusCode' => 'error', 'message' => 'Error saving configuration. See the server error log for details.'],
         JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 }
 ?>

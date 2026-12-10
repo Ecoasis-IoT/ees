@@ -38,7 +38,7 @@ Options -Indexes +FollowSymLinks
 </FilesMatch>
 
 # Block sensitive file extensions
-<FilesMatch "\.(env|log|ini|sh|bat|sql|gz)$">
+<FilesMatch "\.(env|log|ini|sh|bat|sql|gz|txt|md|bak|backup|old)$">
     Require all denied
 </FilesMatch>
 

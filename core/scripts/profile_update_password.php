@@ -8,6 +8,7 @@ require_once __DIR__ . '/../common/csrf.php';
 require_once __DIR__ . '/../common/authorization.php';
 require_once __DIR__ . '/../common/validation.php';
 require_once __DIR__ . '/../common/security_logging.php';
+require_once __DIR__ . '/../common/auth_security.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -42,6 +43,11 @@ if ($new_pass !== $confirm_pass) {
     echo json_encode(['status' => 'Err', 'message' => 'New passwords do not match']); exit;
 }
 
+if ($new_pass === $current_pass) {
+    ob_clean(); http_response_code(400);
+    echo json_encode(['status' => 'Err', 'message' => 'New password must be different from your current password']); exit;
+}
+
 $strength = validatePasswordStrength($new_pass);
 if ($strength !== true) {
     ob_clean(); http_response_code(400);
@@ -55,7 +61,8 @@ try {
     $stmt->execute([':id' => $user_id]);
     $user = $stmt->fetch();
 
-    if (!$user || !password_verify($current_pass, $user['password'])) {
+    [$current_ok] = $user ? ees_login_password_verify($current_pass, (string)$user['password']) : [false];
+    if (!$current_ok) {
         logSecurityEvent('password_change_failed', ['user_id' => $user_id, 'reason' => 'wrong_current_password'], 'WARNING');
         ob_clean(); http_response_code(403);
         echo json_encode(['status' => 'Err', 'message' => 'Current password is incorrect']); exit;

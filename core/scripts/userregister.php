@@ -41,10 +41,21 @@ if (!validateCSRFToken($csrf_token)) {
     exit;
 }
 
+// A valid invite token fixes the email. With REGISTRATION_INVITE_ONLY the token is required.
+require_once __DIR__ . '/../common/invite.php';
+$invited_email = ees_invite_email_from_token((string)($_POST['invite'] ?? ''));
+if ($invited_email === null && REGISTRATION_INVITE_ONLY) {
+    logSecurityEvent('register_invalid_invite', ['ip' => $_SERVER['REMOTE_ADDR'] ?? ''], 'WARNING');
+    ob_end_clean();
+    http_response_code(403);
+    echo json_encode(['statusCode' => 'Err', 'message' => 'Your invitation link is invalid or has expired. Please ask for a new one.']);
+    exit;
+}
+
 $username = sanitizeString($_POST['username'] ?? '');
 $fname    = sanitizeString($_POST['fname']    ?? '');
 $lname    = sanitizeString($_POST['lname']    ?? '');
-$email    = sanitizeEmail($_POST['email']     ?? '');
+$email    = $invited_email ?? sanitizeEmail($_POST['email'] ?? '');
 $pass     = $_POST['password'] ?? '';
 
 // Validate inputs
@@ -58,6 +69,13 @@ $email_check = validateEmail($email);
 if ($email_check !== true) {
     ob_end_clean();
     echo json_encode(['statusCode' => 'Err', 'message' => $email_check]);
+    exit;
+}
+
+$pass_check = REGISTRATION_STRONG_PASSWORD ? validatePasswordStrength($pass) : true;
+if ($pass_check !== true) {
+    ob_end_clean();
+    echo json_encode(['statusCode' => 'Err', 'message' => $pass_check]);
     exit;
 }
 
@@ -91,6 +109,10 @@ try {
     ees_set_password_changed_at((int)$pdo->lastInsertId(), $pdo);
 
     logSecurityEvent('user_registered', ['username' => $username, 'email' => $email], 'INFO');
+
+    // Confirmation email with login link; a mail failure must not fail the registration
+    require_once __DIR__ . '/../common/invite.php';
+    ees_send_registered_email($email, $fname, $username);
 
     ob_end_clean();
     echo json_encode(['statusCode' => 'auth']);

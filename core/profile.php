@@ -225,9 +225,20 @@ function saveProfileInfo(btn) {
             var d = typeof r === 'string' ? JSON.parse(r) : r;
             showMsg('info-success','info-error', d.status==='auth', d.message || (d.status==='auth' ? 'Saved' : 'Error'));
         },
-        error: function() { showMsg('info-success','info-error', false, 'Request failed'); },
+        error: function(xhr) { showMsg('info-success','info-error', false, ajaxErrorMessage(xhr)); },
         complete: function() { EES.btnReset(btn); }
     });
+}
+
+// Show the server's own message (e.g. "Current password is incorrect") instead of a generic error
+function ajaxErrorMessage(xhr) {
+    var d = xhr.responseJSON;
+    if (!d) { try { d = JSON.parse(xhr.responseText); } catch (e) { d = null; } }
+    var msg = (d && d.message) ? d.message : 'Request failed';
+    if (msg === 'Invalid security token') {
+        msg = 'Your session security token has expired. Please refresh the page and try again.';
+    }
+    return msg;
 }
 
 function changePassword(btn) {
@@ -245,7 +256,7 @@ function changePassword(btn) {
             showMsg('pass-success','pass-error', d.status==='auth', d.message || (d.status==='auth' ? 'Password changed' : 'Error'));
             if (d.status === 'auth') { $('#current-pass,#new-pass,#confirm-pass').val(''); }
         },
-        error: function() { showMsg('pass-success','pass-error', false, 'Request failed'); },
+        error: function(xhr) { showMsg('pass-success','pass-error', false, ajaxErrorMessage(xhr)); },
         complete: function() { EES.btnReset(btn); }
     });
 }

@@ -75,7 +75,7 @@ DirectoryIndex index.php
 <FilesMatch "^(\.env|\.env\.prod|\.env\.example|config\.php)$">
     Require all denied
 </FilesMatch>
-<FilesMatch "\.(env|log|ini|sh|bat|sql|gz)$">
+<FilesMatch "\.(env|log|ini|sh|bat|sql|gz|txt|md|bak|backup|old)$">
     Require all denied
 </FilesMatch>
 

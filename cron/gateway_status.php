@@ -19,7 +19,6 @@ if (!ees_chirpstack_schema_ready($pdo)) {
         'Grpc-Metadata-Authorization: Bearer ' . $token,
     ]);
     $result = curl_exec($ch);
-    curl_close($ch);
     $res = json_decode((string)$result, true);
     if (!is_array($res) || empty($res['lastSeenAt'])) {
         error_log('gateway_status: invalid or empty API response (legacy mode)');

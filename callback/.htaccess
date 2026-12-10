@@ -1,0 +1,7 @@
+# Only the webhook entry points (index.php / webhook.php, or the site folder URL)
+# are reachable over HTTP. Decoders, helpers, test scripts, archives and logs are not.
+# The pattern only matches names with an extension, so site folder URLs still resolve.
+Options -Indexes
+<FilesMatch "^(?!(index|webhook)\.php$).+\.[^.]+$">
+    Require all denied
+</FilesMatch>
