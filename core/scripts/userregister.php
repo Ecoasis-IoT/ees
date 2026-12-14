@@ -21,8 +21,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// Refuse registrations if the feature is disabled in .env
-if (!defined('REGISTRATION_LINK_ENABLED') || !REGISTRATION_LINK_ENABLED) {
+// With open registration switched off, only a valid invite (sent by an admin) may register
+require_once __DIR__ . '/../common/invite.php';
+$invited_email = ees_invite_email_from_token((string)($_POST['invite'] ?? ''));
+if (!REGISTRATION_LINK_ENABLED && $invited_email === null) {
     http_response_code(403);
     echo json_encode(['statusCode' => 'Err', 'message' => 'Registration is currently disabled.']);
     exit;
@@ -42,8 +44,6 @@ if (!validateCSRFToken($csrf_token)) {
 }
 
 // A valid invite token fixes the email. With REGISTRATION_INVITE_ONLY the token is required.
-require_once __DIR__ . '/../common/invite.php';
-$invited_email = ees_invite_email_from_token((string)($_POST['invite'] ?? ''));
 if ($invited_email === null && REGISTRATION_INVITE_ONLY) {
     logSecurityEvent('register_invalid_invite', ['ip' => $_SERVER['REMOTE_ADDR'] ?? ''], 'WARNING');
     ob_end_clean();

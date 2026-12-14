@@ -2,12 +2,6 @@
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/common/session_cookie_config.php';
 
-if (!defined('REGISTRATION_LINK_ENABLED') || !REGISTRATION_LINK_ENABLED) {
-    http_response_code(404);
-    include __DIR__ . '/error-404.php';
-    exit;
-}
-
 if (session_status() === PHP_SESSION_NONE) {
     applySessionCookieConfig();
     session_start();
@@ -41,6 +35,18 @@ if ($invite !== null) {
     }
 } elseif (REGISTRATION_INVITE_ONLY) {
     $invite_error = 'Registration is by invitation only. Please use the link from your invitation email.';
+}
+
+// With open registration switched off, only signed invite links (sent by an admin) get through.
+if (!REGISTRATION_LINK_ENABLED) {
+    if ($invite === null) {
+        http_response_code(404);
+        include __DIR__ . '/error-404.php';
+        exit;
+    }
+    if ($invite['expired']) {
+        $invite_error = 'This invitation link has expired. Please ask your administrator to send you a new one.';
+    }
 }
 
 require_once __DIR__ . '/common/csrf.php';
